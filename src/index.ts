@@ -11,13 +11,25 @@ export class Broker {
     for (const [id, l] of Object.entries(config)) {
       if (
         !id ||
-        (l.parent && !this.state.has(l.parent)) ||
         [l.burst, l.rate, l.weight].some(
           (x) => !Number.isSafeInteger(x) || x <= 0 || x > 1e8,
         )
       )
         throw Error("invalid hierarchy");
       this.state.set(id, { ...l, last: 0, tokens: l.burst, q: [], credit: 0 });
+    }
+    // Resolve parent references only after registering all buckets.
+    const resolved = new Set<string>();
+    for (const id of this.state.keys()) {
+      const path = new Set<string>();
+      let current: string | undefined = id;
+      while (current !== undefined && !resolved.has(current)) {
+        const bucket = this.state.get(current);
+        if (!bucket || path.has(current)) throw Error("invalid hierarchy");
+        path.add(current);
+        current = bucket.parent;
+      }
+      for (const name of path) resolved.add(name);
     }
   }
   private chain(id: string) {

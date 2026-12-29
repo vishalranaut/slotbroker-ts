@@ -26,3 +26,13 @@ test("root credit is conserved under sustained demand", () => {
   }
   a.equal(used, 104);
 });
+
+test("parent references do not depend on object key order", () => {
+  const q = new Broker({ child: l, root: r });
+  q.enqueue("child", { id: "ok", cost: 5 });
+  a.equal(q.round(0).done[0].id, "ok");
+  a.throws(() => new Broker({ child: l }));
+  a.throws(() => new Broker({ root: l }));
+  const root = { ...r, parent: "child" };
+  a.throws(() => new Broker({ root, child: l }));
+});
